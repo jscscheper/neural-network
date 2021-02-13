@@ -54,25 +54,44 @@ class Perceptron():
                     
         
 class LinearRegression():
-    
+    """
+    """
     def __init__(self, dim):
+        """
+        """
         self.dim = dim
         self.bias = 0.0
         self.weights = [0.0 for d in range(dim)]
         
         
     def __repr__(self):
+        """
+        """
         text = f'LinearRegression(dim={self.dim})'
         return text
     
     
     def predict(self, xs):
-        return null
+        """
+        """
+        # Calculate per instance at once 
+        yhats = [self.bias + sum(wi * xi for wi, xi in zip(self.weights, x)) for x in xs]
+        # Return the result
+        return yhats
     
     
     def partial_fit(self, xs, ys, alpha=0.001):
-        return null
+        """
+        """
+        yhats = self.predict(xs)
+        # Update the bias and weights
+        for x, y, yh in zip(xs, ys, yhats):
+            self.bias = self.bias - alpha * (yh - y)
+            self.weights = [self.weights[d] - alpha * (yh - y) * x[d] for d in range(self.dim)]
     
     
     def fit(self, xs, ys, *, alpha=0.001, epochs=40):
-        return null
+        """
+        """
+        for _ in range(epochs):
+            self.partial_fit(xs, ys, alpha)

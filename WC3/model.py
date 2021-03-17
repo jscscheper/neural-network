@@ -1,0 +1,343 @@
+"""Module tussenopdracht for Advanced Datamining.
+This module contains multiple activation and loss functions,
+as well as the implementation of a multitude of classification and
+regression algorithms. These include but are not limited to:
+- Perceptron
+- Linear Regression
+- Single Neuron
+"""
+
+__author__  = "Dennis Scheper (373689)"
+__contact__ = "d.j.scheper@st.hanze.nl"
+__date__    = "13/03/2021"
+__type__    = "Module"
+
+# IMPORTS
+import math
+
+# FUNCTIONS
+def binary(a):
+    """
+    Binary activation function.
+    Input: a
+    Output: 
+        * When a < 0: 0
+        * When a > 0: 1
+    """
+    return 0 if a < 0 else 1
+
+
+def linear(a):
+    """
+    Linear activation function.
+    Input: a
+    Output: a
+    """
+    return a
+
+
+def sign(a):
+    """
+    Signum activation function.
+    Input: a
+    Output: 
+        - When a < 0: -1
+        - When a == 0: 0
+        - When a > 0:  1
+    """
+    signum = lambda x: x and (1, -1)[x<0] # Return 0 when x = 0
+    return signum(a)
+
+
+def tanh(a):
+    """
+    Tanh activation function.
+    Input: a
+    Output: a range between -1 and 1
+    The smaller the input is, the closer the output value will be to -1, 
+    whereas the larger the input is, the closer the output will be to 1.
+    """
+    return math.tanh(a)
+
+
+def hinge(yhat, y):
+    """
+    Hinge activation function.
+    """
+    return max(1 - yhat * y, 0)
+
+
+def mean_squared_error(yhat, y):
+    """
+    Measures the averaged squared difference between 
+    the estimated value and the actual value.
+    """
+    return (yhat - y)**2
+
+
+def mean_absolute_error(yhat, y):
+    """
+    Measures the absolute difference between the
+    estimated value and the actual value.
+    """
+    return abs(yhat - y)
+
+
+def derivative(function, delta=0.01):
+    """
+    A function that calculates the derivative of a given activation function.
+    Input:
+        - function: the activation function
+        - delta: step size; standard is 0.01
+    Output: resulting derivative
+    """
+    def wrapper_derivative(x, *args):
+        """
+        
+        """
+        return (function(x + delta, *args) - function(x - delta, *args)) / (2 * delta)
+    
+    wrapper_derivative.__name__ = function.__name__ + '’'
+    wrapper_derivative.__qualname__ = function.__qualname__ + '’'
+    return wrapper_derivative
+
+
+# CLASSES    
+class Perceptron():
+    """
+    The Perceptron is an algorithm for supervised learning.
+    
+    This class can find the perfect fit based on a given list with
+    attributes/features (xs) and a list with actual class labels (ys).
+    
+    A user can specify the number of runs (epochs) or the Perceptron
+    will run until the perfect fit is found.
+    """
+    
+    def __init__(self, dim):
+        """
+        Constructor.
+        Input: 
+            - dim: the amount of dimensions.
+        Output: -
+        """
+        self.dim = dim
+        self.bias = 0.0
+        self.weights = [0.0 for d in range(dim)]
+    
+    
+    def __repr__(self):
+        """
+        Prints a representation of a class object as string.
+        """
+        properties = f'Perceptron(dim={self.dim})'
+        return properties
+    
+    
+    def predict(self, xs):
+        """
+        A function that predicts the class label of a given instance (yhat)
+        based on the signum function.
+        Input: 
+            - xs: a list with attributes/features of instances.
+        Output:
+            - yhat: a list with the predicted class label.
+        """
+        # Define a signum lambda function
+        signum = lambda x: x and (1, -1)[x < 0] # return 0 when x = 0
+        # Calculate per instance at once 
+        yhats = [signum(self.bias + sum(wi * xi for wi, xi in zip(self.weights, x))) for x in xs]
+        # Return the result
+        return yhats
+    
+    
+    def partial_fit(self, xs, ys):
+        """
+        A function that updates the weights and bias on the results gathered from predict().
+        Updates the weights and bias only when the predicted label is not equal to the actual label.
+        Input:
+            - xs: a list with attributes/features of instances.
+            - ys: a list with the actual class labels.
+        Output: -
+        """
+        # Calculate the prediction per instance
+        yhats = self.predict(xs)
+        # Update the bias and weights
+        for x, y, yh in zip(xs, ys, yhats):
+            self.bias = self.bias - (yh - y)
+            self.weights = [self.weights[d] - (yh - y) * x[d] for d in range(self.dim)]
+    
+    
+    def fit(self, xs, ys, *, epochs=0):
+        """
+        A function that calls upon the partial_fit function
+        for the amount of epochs given or, when no amount of 
+        epochs is specified, run until the right fit is found.
+        Input: 
+            - xs: a list with attributes/features of instances.
+            - ys: a list with the actual class labels.
+            - epochs: the amount of runs.
+        Output: -
+        """
+        # If epochs is not 0, run the amount given
+        if epochs != 0:
+            for e in range(epochs):
+                self.partial_fit(xs, ys)
+        # If epochs is equal to 0, run until the right fit is found
+        else:
+            correct_fit = False
+            while correct_fit != True:
+                fit = self.predict(xs)
+                self.partial_fit(xs, ys)
+                if fit == ys:
+                    correct_fit = True
+                    
+        
+class LinearRegression():
+    """
+    A class that executes linear regression.
+    """
+    def __init__(self, dim):
+        """
+        Constructor.
+        Input: 
+            - dim: the amount of dimensions.
+        Output: -
+        """
+        self.dim = dim
+        self.bias = 0.0
+        self.weights = [0.0 for d in range(dim)]
+        
+        
+    def __repr__(self):
+        """
+        Prints a representation of a class object as string.
+        """
+        properties = f'LineairRegression(dim={self.dim})'
+        return properties
+    
+    
+    def predict(self, xs):
+        """
+        A function that predicts the class of a given instance (yhat).
+        Input: 
+            - xs: a list with attributes/features of instances.
+        Output:
+            - yhat: a list with the predicted class value.
+        """
+        # Calculate per instance at once 
+        yhats = [self.bias + sum(wi * xi for wi, xi in zip(self.weights, x)) for x in xs]
+        # Return the result
+        return yhats
+    
+    
+    def partial_fit(self, xs, ys, *, alpha=0.001):
+        """
+        A function that updates the weights and bias on the results gathered from predict().
+        Updates the weights and bias only when the predicted value is not equal to the actual value.
+        Input:
+            - xs: a list with attributes/features of instances.
+            - ys: a list with the actual class values.
+            - alpha: learning rate; 0.001 is standard.
+        Output: -
+        """
+        yhats = self.predict(xs)
+        # Update the bias and weights
+        for x, y, yh in zip(xs, ys, yhats):
+            self.bias = self.bias - alpha * (yh - y)
+            self.weights = [self.weights[d] - alpha * (yh - y) * x[d] for d in range(self.dim)]
+    
+    
+    def fit(self, xs, ys, *, alpha=0.001, epochs=40):
+        """
+        A function that calls upon the partial_fit function
+        for the amount of epochs given.
+        Input: 
+            - xs: a list with attributes/features of instances.
+            - ys: a list with the actual class values.
+            - alpha: learning rate; 0.001 is standard.
+            - epochs: the amount of runs; 40 is standard.
+        Output: -
+        """
+        # Run for the amount of epochs given
+        for e in range(epochs):
+            self.partial_fit(xs, ys)   
+            
+
+            
+class Neuron():
+    """
+    A class representing a single neuron.
+    
+    This class can use any activation and loss function.
+    """
+    
+    def __init__(self, dim, *, activation=linear, loss=mean_squared_error):
+        """
+        Constructor.
+        Input: 
+            - activation: an activation function; linear is standard.
+            - dim: the amount of dimensions.
+            - loss: a loss function; mean_squared_error is standard.
+        Output: -
+        """
+        self.activation = activation
+        self.dim = dim
+        self.loss = loss
+        self.bias = 0.0
+        self.weights = [0.0 for d in range(dim)]
+    
+    
+    def __repr__(self):
+        """
+        Prints a representation of a class object as string.
+        """
+        properties = f'Neuron(dim={self.dim}, activation={self.activation.__name__}, loss={self.loss.__name__})'
+        return properties
+    
+    
+    def predict(self, xs):
+        """
+        A function that predicts the class label of a given instance (yhat)
+        based on a specified activation function.
+        Input: 
+            - xs: a list with attributes/features of instances.
+        Output:
+            - yhat: a list with the predicted class label.
+        """
+        yhats = [self.activation(self.bias + sum(wi * xi for wi, xi in zip(self.weights, x))) for x in xs]
+        return yhats
+    
+    
+    def partial_fit(self, xs, ys, *, alpha=0.001):
+        """
+        A function that updates the weights and bias on the results gathered from predict(). Uses
+        a derivative calculation based on a given activation and loss function to update weights and
+        bias. Updates the weights and bias only when the predicted value is not equal to the actual value.
+        Input:
+            - xs: a list with attributes/features of instances.
+            - ys: a list with the actual class values.
+            - alpha: learning rate; 0.001 is standard.
+        Output: -
+        """
+        activation = derivative(self.activation)
+        loss = derivative(self.loss)
+        yhats = self.predict(xs)
+        for x, y, yh in zip(xs, ys, yhats):
+            self.bias = self.bias - alpha * activation(yh) * loss(yh, y)
+            self.weights = [self.weights[d] - alpha * activation(yh) * loss(yh, y) * x[d] for d in range(self.dim)]
+    
+    
+    def fit(self, xs, ys, *, alpha=0.001, epochs=250):
+        """
+        A function that calls upon the partial_fit function for the amount of epochs given.
+        Input: 
+            - xs: a list with attributes/features of instances.
+            - ys: a list with the actual class values.            
+            - alpha: learning rate; 0.001 is standard.
+            - epochs: the amount of runs; 250 is standard.
+        Output: -
+        """
+        # Run for the amount of epochs given
+        for e in range(epochs):
+            self.partial_fit(xs, ys)     

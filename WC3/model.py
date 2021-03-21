@@ -13,6 +13,9 @@ __date__    = "13/03/2021"
 __type__    = "Module"
 
 # IMPORTS
+from collections import Counter
+from copy import deepcopy
+import random
 import math
 
 # FUNCTIONS
@@ -83,17 +86,17 @@ def mean_absolute_error(yhat, y):
     return abs(yhat - y)
 
 
-def derivative(function, delta=0.01):
+def derivative(function, delta=0.001):
     """
     A function that calculates the derivative of a given activation function.
     Input:
         - function: the activation function
-        - delta: step size; standard is 0.01
+        - delta: step size; standard is 0.001
     Output: resulting derivative
     """
     def wrapper_derivative(x, *args):
         """
-        
+        Calculates the derivative.
         """
         return (function(x + delta, *args) - function(x - delta, *args)) / (2 * delta)
     
@@ -102,7 +105,160 @@ def derivative(function, delta=0.01):
     return wrapper_derivative
 
 
-# CLASSES    
+# CLASSES
+class Layer():
+    """
+    """
+    
+    classcounter = Counter()
+    
+    def __init__(self, outputs, *, name=None, next=None):
+        """
+        """
+        Layer.classcounter[type(self)] += 1
+        if name is None:
+            name = f'{type(self).__name__}_{Layer.classcounter[type(self)]}'
+        self.inputs = 0
+        self.outputs = outputs
+        self.name = name
+        self.next = next
+        
+        
+    def __repr__(self):
+        """
+        """
+        text = f'Layer(inputs={self.inputs}, outputs={self.outputs}, name={repr(self.name)})'
+        if self.next is not None:
+            text += ' + ' + repr(self.next)
+        return text
+    
+    
+    def __add__(self, next):
+        """
+        """
+        result = deepcopy(self)
+        result.add(deepcopy(next))
+        return result
+    
+    
+    def __getitem__(self, index):
+        """
+        """
+        if index == 0 or index == self.name:
+            return self
+        if isinstance(index, int):
+            if self.next is None:
+                raise IndexError('Layer index out of range')
+            return self.next[index - 1]
+        if isinstance(index, str):
+            if self.next is None:
+                raise KeyError[index]
+            return self.next[index]
+        raise TypeError(f'Layer indices must be integers or strings, not {type(index).__name__}')
+    
+    
+    def add(self, next):
+        """
+        """
+        if self.next is None:
+            self.next = next
+            next.set_inputs(self.outputs)
+        else:
+            self.next.add(next)
+    
+    
+    def set_inputs(self, inputs):
+        """
+        """
+        self.inputs = inputs
+
+        
+class InputLayer(Layer):
+    """
+    """
+    
+    def __repr__(self):
+        text = f'InputLayer(outputs={self.outputs}, name={repr(self.name)})'
+        if self.next is not None:
+            text += ' + ' + repr(self.next)
+        return text
+    
+    
+    def set_input(self, inputs):
+         raise NotImplementedError("This function is not implemented!")
+    
+    
+class DenseLayer(Layer):
+    """
+    """
+    
+    def __init__(self, outputs, *, name=None, next=None):
+        """
+        """
+        super().__init__(outputs, name=name, next=next)
+        # One bias per input
+        self.bias = [0.0 for o in range(self.outputs)]
+        # Empty list that will be filled later on; one per input
+        self.weights = [[] for i in range(self.outputs)]
+    
+    
+    def __repr__(self):
+        """
+        """
+        text = f'DenseLayer(inputs={self.inputs}, outputs={self.outputs}, name={repr(self.name)})'
+        if self.next is not None:
+            text += ' + ' + repr(self.next)
+        return text
+    
+    
+    def set_inputs(self, inputs):
+        """
+        """
+        super().set_inputs(inputs)
+        # Initiate a spread that can be used later on
+        spread = math.sqrt(6 / (self.inputs + self.outputs))
+        self.weights = [[random.uniform(-spread, spread) for i in range(self.inputs)] for o in range(self.outputs)]
+    
+    
+class ActivationLayer(Layer):
+    """
+    """
+    
+    def __init__(self, outputs, *, activation=linear, name=None, next=None):
+        super().__init__(outputs, name=name, next=next)
+        self.activation = activation
+    
+    def __repr__(self):
+        """
+        """
+        text = f'ActivationLayer(inputs={self.inputs}, outputs={self.outputs}, activation={self.activation.__name__}, name={repr(self.name)})'
+        if self.next is not None:
+            text += ' + ' + repr(self.next)
+        return text
+    
+
+class LossLayer(Layer):
+    """
+    """
+    
+    def __init__(self, loss=mean_squared_error, *, name=None):
+        super().__init__(0, name=name)
+        self.loss = loss
+        
+    
+    def __repr__(self):
+        """
+        """
+        text = f'LossLayer(inputs={self.inputs}, loss={self.loss.__name__}, name={repr(self.name)})'
+        if self.next is not None:
+            text += ' + ' + repr(self.next)
+        return text
+    
+    
+    def add(self):
+        raise NotImplementedError("This function is not implemented!")
+        
+        
 class Perceptron():
     """
     The Perceptron is an algorithm for supervised learning.

@@ -298,14 +298,16 @@ class LossLayer(Layer):
         yhats, _ = self.next(xs)
         return yhats
 
-    def __call__(self, xs, ys=None):
+    def __call__(self, xs, ys=None, alpha=None):
         yhats = xs
         ls = None
+        gs = None
         if ys is not None:
             ls = []
             for x, y in zip(xs, ys):
                 l = sum(self.loss(x[i], y[i]) for i in range(self.inputs))
             ls.append(l)
+            # alpha hier!
         return yhats, ls
 
     def evaluate(self, xs, ys):

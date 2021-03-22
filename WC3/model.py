@@ -308,6 +308,11 @@ class LossLayer(Layer):
                 l = sum(self.loss(x[i], y[i]) for i in range(self.inputs))
             ls.append(l)
             # alpha hier!
+            if alpha
+            for x,y:
+                g = []
+                range input
+            gi = self.loss_gr(x[i], y[i] for i in range(self.inputs))
         return yhats, ls
 
     def evaluate(self, xs, ys):

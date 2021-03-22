@@ -172,6 +172,10 @@ class Layer():
         """
         self.inputs = inputs
 
+
+    def __call__(self, xs):
+        raise NotImplementedError('Abstract __call__ method')
+
         
 class InputLayer(Layer):
     """
@@ -183,9 +187,15 @@ class InputLayer(Layer):
             text += ' + ' + repr(self.next)
         return text
     
-    
     def set_input(self, inputs):
          raise NotImplementedError("This function is not implemented!")
+
+    def __call__(self, xs, ys=None):
+        return self.next(xs)
+
+    def predict(self, xs):
+        yhats = self(xs)
+        return yhats
     
     
 class DenseLayer(Layer):
@@ -216,9 +226,23 @@ class DenseLayer(Layer):
         """
         super().set_inputs(inputs)
         # Initiate a spread that can be used later on
-        spread = math.sqrt(6 / (self.inputs + self.outputs))
-        self.weights = [[random.uniform(-spread, spread) for i in range(self.inputs)] for o in range(self.outputs)]
-    
+        distribution = math.sqrt(6 / (self.inputs + self.outputs))
+        self.weights = [[random.uniform(-distribution, distribution) for i in range(self.inputs)] for o in range(self.outputs)]
+
+    def __call__(self, xs, ys=None):
+        aa = []  # Uitvoerwaarden voor alle instances xs
+        for x in xs:
+            a = []  # Uitvoerwaarde voor één instance x
+            for o in range(self.outputs):
+                # Bereken voor elk neuron o uit de lijst invoerwaarden x de uitvoerwaarde
+                # Nog aanpassen naar list comprehension
+                ao = self.bias[o]
+                for i in range(self.inputs):
+                    ao += sum(self.weights[o][i]) * x[i]
+                a.append(ao)
+            aa.append(a)
+        yhats, ls = self.next(aa, yh)
+        return yhats, ls
     
 class ActivationLayer(Layer):
     """
@@ -235,6 +259,18 @@ class ActivationLayer(Layer):
         if self.next is not None:
             text += ' + ' + repr(self.next)
         return text
+
+    def __call__(self, xs, ys=None):
+        hh = []  # Uitvoerwaarden voor alle instances xs
+        for x in xs:
+            h = []  # Uitvoerwaarde voor één instance x
+            for o in range(self.outputs):
+                # Bereken voor elk neuron o uit de lijst invoerwaarden x de uitvoerwaarde
+                hno = self.activation(x[o])
+                h.append(hno)
+            hh.append(h)
+        yhats, ls = self.next(hh, ys)
+        return yhats, ls
     
 
 class LossLayer(Layer):
@@ -255,10 +291,29 @@ class LossLayer(Layer):
         return text
     
     
-    def add(self):
+    def add(self, next):
         raise NotImplementedError("This function is not implemented!")
-        
-        
+
+    def predict(self, xs, ys):
+        yhats, _ = self.next(xs)
+        return yhats
+
+    def __call__(self, xs, ys=None):
+        yhats = xs
+        ls = None
+        if ys is not None:
+            ls = []
+            for x, y in zip(xs, ys):
+                l = sum(self.loss(x[i], y[i]) for i in range(self.inputs))
+            ls.append(l)
+        return yhats, ls
+
+    def evaluate(self, xs, ys):
+        _, ls = self(xs, ys)
+        lmean = sum(ls) / len(ls)
+        return lmean
+
+
 class Perceptron():
     """
     The Perceptron is an algorithm for supervised learning.

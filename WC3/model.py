@@ -123,7 +123,6 @@ class Layer():
         self.name = name
         self.next = next
         
-        
     def __repr__(self):
         """
         """
@@ -132,14 +131,12 @@ class Layer():
             text += ' + ' + repr(self.next)
         return text
     
-    
     def __add__(self, next):
         """
         """
         result = deepcopy(self)
         result.add(deepcopy(next))
         return result
-    
     
     def __getitem__(self, index):
         """
@@ -156,7 +153,6 @@ class Layer():
             return self.next[index]
         raise TypeError(f'Layer indices must be integers or strings, not {type(index).__name__}')
     
-    
     def add(self, next):
         """
         """
@@ -166,36 +162,63 @@ class Layer():
         else:
             self.next.add(next)
     
-    
     def set_inputs(self, inputs):
         """
         """
         self.inputs = inputs
 
-
     def __call__(self, xs):
+        """
+        """
         raise NotImplementedError('Abstract __call__ method')
 
         
 class InputLayer(Layer):
     """
     """
-    
+  
     def __repr__(self):
+        """
+        """
         text = f'InputLayer(outputs={self.outputs}, name={repr(self.name)})'
         if self.next is not None:
             text += ' + ' + repr(self.next)
         return text
     
     def set_input(self, inputs):
-         raise NotImplementedError("This function is not implemented!")
+        """
+        """
+        raise NotImplementedError("This function is not implemented!")
 
-    def __call__(self, xs, ys=None):
-        return self.next(xs)
+    def __call__(self, xs, ys=None, alpha=None):
+        """
+        """
+        yhats, ls, gs = self.next(xs, ys, alpha)
+        return yhats, ls, gs
 
     def predict(self, xs):
-        yhats = self(xs)
+        """
+        """
+        yhats, _, _ = self(xs)
         return yhats
+    
+    def evaluate(self, xs, ys):
+        """
+        """
+        _, ls, _ = self(xs, ys)
+        lmean = sum(ls) / len(ls)
+        return lmean
+
+    def partial_fit(self, xs, ys, alpha=0.001):
+        """
+        """
+        self(xs, ys, alpha)
+
+    def fit(self, xs , ys, *, alpha=0.001, epochs=50):
+        """
+        """
+        for e in range(epochs):
+            self.partial_fit(xs, ys, alpha)
     
     
 class DenseLayer(Layer):
@@ -209,8 +232,7 @@ class DenseLayer(Layer):
         # One bias per input
         self.bias = [0.0 for o in range(self.outputs)]
         # Empty list that will be filled later on; one per input
-        self.weights = [[] for i in range(self.outputs)]
-    
+        self.weights = [[] for o in range(self.outputs)]
     
     def __repr__(self):
         """
@@ -219,38 +241,41 @@ class DenseLayer(Layer):
         if self.next is not None:
             text += ' + ' + repr(self.next)
         return text
-    
-    
+     
     def set_inputs(self, inputs):
         """
         """
         super().set_inputs(inputs)
         # Initiate a spread that can be used later on
-        distribution = math.sqrt(6 / (self.inputs + self.outputs))
-        self.weights = [[random.uniform(-distribution, distribution) for i in range(self.inputs)] for o in range(self.outputs)]
+        spread = math.sqrt(6 / (self.inputs + self.outputs))
+        self.weights = [[random.uniform(-spread, spread) for i in range(self.inputs)] for o in range(self.outputs)]
 
-    def __call__(self, xs, ys=None):
-        aa = []  # Uitvoerwaarden voor alle instances xs
-        for x in xs:
-            a = []  # Uitvoerwaarde voor één instance x
-            for o in range(self.outputs):
-                # Bereken voor elk neuron o uit de lijst invoerwaarden x de uitvoerwaarde
-                # Nog aanpassen naar list comprehension
-                ao = self.bias[o]
-                for i in range(self.inputs):
-                    ao += sum(self.weights[o][i]) * x[i]
-                a.append(ao)
-            aa.append(a)
-        yhats, ls = self.next(aa, yh)
-        return yhats, ls
+    def __call__(self, xs, ys=None, alpha=None):
+        """
+        """
+        gs = None
+        aa = [[self.bias[o] + sum(self.weights[o][i] * x[i] for i in range(self.inputs)) for o in range(self.outputs)] for x in xs]
+        yhats, ls, qs = self.next(aa, ys, alpha)
+        if alpha is not None:
+            for q, x in zip(qs, xs):
+                for o in range(self.outputs):
+                    self.bias[o] -= alpha * q[o]
+                    for i in range(self.inputs):
+                        self.weights[o][i] -= alpha * q[o] * x[i]
+            gs = [[sum(self.weights[o][i] * q[o] for o in range(self.outputs)) for i in range(self.inputs)] for q in qs]
+        return yhats, ls, gs
+    
     
 class ActivationLayer(Layer):
     """
     """
     
     def __init__(self, outputs, *, activation=linear, name=None, next=None):
+        """
+        """
         super().__init__(outputs, name=name, next=next)
         self.activation = activation
+        self.activation_derivative = derivative(activation)
     
     def __repr__(self):
         """
@@ -260,17 +285,15 @@ class ActivationLayer(Layer):
             text += ' + ' + repr(self.next)
         return text
 
-    def __call__(self, xs, ys=None):
-        hh = []  # Uitvoerwaarden voor alle instances xs
-        for x in xs:
-            h = []  # Uitvoerwaarde voor één instance x
-            for o in range(self.outputs):
-                # Bereken voor elk neuron o uit de lijst invoerwaarden x de uitvoerwaarde
-                hno = self.activation(x[o])
-                h.append(hno)
-            hh.append(h)
-        yhats, ls = self.next(hh, ys)
-        return yhats, ls
+    def __call__(self, xs, ys=None, alpha=None):
+        """
+        """
+        gs = None
+        hh = [[self.activation(x[o]) for o in range(self.outputs)] for x in xs]
+        yhats, ls, qs = self.next(hh, ys, alpha)
+        if alpha is not None:
+            gs = [[q[o] * self.activation_derivative(x[o]) for o in range(self.outputs)] for x, q in zip(xs, qs)]
+        return yhats, ls, gs
     
 
 class LossLayer(Layer):
@@ -278,10 +301,12 @@ class LossLayer(Layer):
     """
     
     def __init__(self, loss=mean_squared_error, *, name=None):
+        """
+        """
         super().__init__(0, name=name)
         self.loss = loss
+        self.loss_derivative = derivative(loss)
         
-    
     def __repr__(self):
         """
         """
@@ -290,35 +315,22 @@ class LossLayer(Layer):
             text += ' + ' + repr(self.next)
         return text
     
-    
     def add(self, next):
+        """
+        """
         raise NotImplementedError("This function is not implemented!")
-
-    def predict(self, xs, ys):
-        yhats, _ = self.next(xs)
-        return yhats
-
+    
     def __call__(self, xs, ys=None, alpha=None):
+        """
+        """
         yhats = xs
         ls = None
         gs = None
         if ys is not None:
-            ls = []
-            for x, y in zip(xs, ys):
-                l = sum(self.loss(x[i], y[i]) for i in range(self.inputs))
-            ls.append(l)
-            # alpha hier!
-            if alpha
-            for x,y:
-                g = []
-                range input
-            gi = self.loss_gr(x[i], y[i] for i in range(self.inputs))
-        return yhats, ls
-
-    def evaluate(self, xs, ys):
-        _, ls = self(xs, ys)
-        lmean = sum(ls) / len(ls)
-        return lmean
+            ls = [sum(self.loss(x[i], y[i]) for i in range(self.inputs)) for x, y in zip(xs, ys)]
+            if alpha is not None:
+                gs = [[self.loss_derivative(x[i], y[i]) for i in range(self.inputs)] for x, y in zip(xs, ys)]  
+        return yhats, ls, gs
 
 
 class Perceptron():
@@ -542,8 +554,8 @@ class Neuron():
         loss = derivative(self.loss)
         yhats = self.predict(xs)
         for x, y, yh in zip(xs, ys, yhats):
-            self.bias = self.bias - alpha * activation(yh) * loss(yh, y)
-            self.weights = [self.weights[d] - alpha * activation(yh) * loss(yh, y) * x[d] for d in range(self.dim)]
+            self.bias = self.bias - alpha * activation(x) * loss(yh, y)
+            self.weights = [self.weights[d] - alpha * activation(x[d]) * loss(yh, y) * x[d] for d in range(self.dim)]
     
     
     def fit(self, xs, ys, *, alpha=0.001, epochs=250):

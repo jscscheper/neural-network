@@ -214,7 +214,7 @@ class InputLayer(Layer):
         """
         self(xs, ys, alpha)
 
-    def fit(self, xs , ys, *, alpha=0.001, epochs=50):
+    def fit(self, xs , ys, alpha=0.001, epochs=50):
         """
         """
         for e in range(epochs):
@@ -253,8 +253,13 @@ class DenseLayer(Layer):
     def __call__(self, xs, ys=None, alpha=None):
         """
         """
+        aa = []
         gs = None
-        aa = [[self.bias[o] + sum(self.weights[o][i] * x[i] for i in range(self.inputs)) for o in range(self.outputs)] for x in xs]
+        for x in xs:
+            a = []
+            for o in range(self.outputs):
+                a.append(self.bias[o] + sum(self.weights[o][i] * x[i] for i in range(self.inputs)))
+            aa.append(a)
         yhats, ls, qs = self.next(aa, ys, alpha)
         if alpha is not None:
             for q, x in zip(qs, xs):

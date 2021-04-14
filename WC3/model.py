@@ -264,9 +264,9 @@ class DenseLayer(Layer):
         if alpha is not None:
             for q, x in zip(qs, xs):
                 for o in range(self.outputs):
-                    self.bias[o] -= alpha * q[o]
+                    self.bias[o] -= (alpha / len(xs)) * q[o]
                     for i in range(self.inputs):
-                        self.weights[o][i] -= alpha * q[o] * x[i]
+                        self.weights[o][i] -= (alpha / len(xs)) * q[o] * x[i]
             gs = [[sum(self.weights[o][i] * q[o] for o in range(self.outputs)) for i in range(self.inputs)] for q in qs]
         return yhats, ls, gs
     

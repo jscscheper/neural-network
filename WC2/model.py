@@ -90,11 +90,11 @@ class Neuron():
         loss = derivative(self.loss)
         yhats = self.predict(xs)
         for x, y, yh in zip(xs, ys, yhats):
-            self.bias = self.bias - alpha * activation(yh) * loss(yh, y)
-            self.weights = [self.weights[d] - alpha * activation(yh) * loss(yh, y) * x[d] for d in range(self.dim)]
+            self.bias = self.bias - alpha * activation(x[0]) * activation(x[1]) * loss(yh, y)
+            self.weights = [self.weights[d] - alpha * activation(x[d]) * loss(yh, y) * x[d] for d in range(self.dim)]
     
     
-    def fit(self, xs, ys, *, alpha=0.001, epochs=100):
+    def fit(self, xs, ys, *, alpha=0.001, epochs=200):
         """
         """
         for _ in range(epochs):

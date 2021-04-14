@@ -1,9 +1,9 @@
 """Module tussenopdracht for Advanced Datamining.
 This module contains multiple activation and loss functions,
-as well as implementation of a multitude of classification and
+as well as the implementation of a multitude of classification and
 regression algorithms. These include but are not limited to:
 - Perceptron
-- Lineair Regression
+- Linear Regression
 - Single Neuron
 """
 
@@ -88,7 +88,7 @@ def derivative(function, delta=0.01):
     A function that calculates the derivative of a given activation function.
     Input:
         - function: the activation function
-        - delta: ; standard is 0.01
+        - delta: step size; standard is 0.01
     Output: resulting derivative
     """
     def wrapper_derivative(x, *args):
@@ -110,7 +110,7 @@ class Perceptron():
     This class can find the perfect fit based on a given list with
     attributes/features (xs) and a list with actual class labels (ys).
     
-    A user can specify the amount of runs (epochs) or the Perceptron
+    A user can specify the number of runs (epochs) or the Perceptron
     will run until the perfect fit is found.
     """
     
@@ -128,7 +128,7 @@ class Perceptron():
     
     def __repr__(self):
         """
-        Prints a representation of a class' object as string.
+        Prints a representation of a class object as string.
         """
         properties = f'Perceptron(dim={self.dim})'
         return properties
@@ -211,7 +211,7 @@ class LinearRegression():
         
     def __repr__(self):
         """
-        Prints a representation of a class' object as string.
+        Prints a representation of a class object as string.
         """
         properties = f'LineairRegression(dim={self.dim})'
         return properties
@@ -290,7 +290,7 @@ class Neuron():
     
     def __repr__(self):
         """
-        Prints a representation of a class' object as string.
+        Prints a representation of a class object as string.
         """
         properties = f'Neuron(dim={self.dim}, activation={self.activation.__name__}, loss={self.loss.__name__})'
         return properties

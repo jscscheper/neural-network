@@ -7,7 +7,7 @@ regression algorithms. These include but are not limited to:
 - Single Neuron
 """
 
-__author__  = "Dennis Scheper (373689)"
+__author__  = "Jamie Scheper (373689)"
 __contact__ = "d.j.scheper@st.hanze.nl"
 __date__    = "13/03/2021"
 __type__    = "Module"
